@@ -33,8 +33,6 @@ class ByeDpiProxyCmdPreferences(val args: Array<String>) : ByeDpiProxyPreference
                 if (cmdIp == null) addAll(listOf("--ip", host))
                 if (cmdPort == null) addAll(listOf("--port", port))
             }
-
-            Log.d("ProxyPref", "CMD: ${args.joinToString(" ")}")
             Log.d("ProxyPref", "Added from settings: ${prefix.joinToString(" ")}")
 
             return (listOf("ciadpi") + prefix + args).toTypedArray()

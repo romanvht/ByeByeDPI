@@ -16,7 +16,8 @@ object DiagnosticUtils {
         val privateDnsState = PrivateDnsUtils.getState(context)
         val cmdEnabled = preferences.getCmdEnable()
         val strategy = if (cmdEnabled) {
-            preferences.getCmdArgs()
+            val args = preferences.getCmdArgs()
+            if ("socks5://" in args && '@' in args) "[SOCKS5 credentials redacted]" else args
         } else {
             ByeDpiProxyUIPreferences(preferences).uiargs.drop(1).joinToString(" ")
         }

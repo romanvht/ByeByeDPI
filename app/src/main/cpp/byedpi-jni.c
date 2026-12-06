@@ -5,7 +5,7 @@
 #include <string.h>
 #include <sys/socket.h>
 
-#include "byedpi/error.h"
+#include "error.h"
 #include "main.h"
 
 extern int server_fd;

@@ -2,7 +2,7 @@
 #include <jni.h>
 #include <pthread.h>
 
-#include "byedpi/error.h"
+#include "error.h"
 
 static pthread_once_t tunnel_once = PTHREAD_ONCE_INIT;
 static int (*tunnel_main)(const unsigned char *, unsigned int, int);
