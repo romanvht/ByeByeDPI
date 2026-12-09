@@ -127,7 +127,7 @@ class TestService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        registerNotificationChannel(this, CHANNEL, R.string.title_test)
+        registerNotificationChannel(this, CHANNEL, R.string.test_notification_title)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -422,10 +422,15 @@ class TestService : Service() {
 
     private fun notification(): Notification {
         val value = state.value
+        val progress = if (value.currentStrategy > 0) {
+            getString(R.string.test_process, value.currentStrategy, value.strategies.size)
+        } else {
+            null
+        }
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(R.string.title_test))
-            .setContentText(getString(R.string.test_process, value.currentStrategy, value.strategies.size))
+            .setContentTitle(getString(R.string.test_notification_title))
+            .setContentText(progress)
             .setProgress(value.strategies.size, value.strategies.count { it.isCompleted }, value.currentStrategy == 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

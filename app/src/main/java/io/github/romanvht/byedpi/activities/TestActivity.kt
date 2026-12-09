@@ -158,8 +158,8 @@ class TestActivity : BaseActivity() {
     private fun renderState(state: TestState) {
         val commands = requestedCommands
 
-        val visibleStrategies = if (commands != null && !state.isRunning) {
-            val savedByCommand = state.strategies.associateBy { it.command }
+        val visibleStrategies = if (commands != null && (!state.isRunning || state.currentStrategy == 0)) {
+            val savedByCommand = if (state.isRunning) emptyMap() else state.strategies.associateBy { it.command }
             commands.map { savedByCommand[it] ?: StrategyResult(command = it) }
         } else {
             state.strategies
