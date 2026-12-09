@@ -12,7 +12,6 @@ data class StrategyResult(
     val successPercentage: Int
         get() = if (totalRequests > 0) (successCount * 100) / totalRequests else 0
 
-    // Median over sites, so one slow site doesn't outweigh the rest
     val responseTimeMs: Long?
         get() = siteResults.mapNotNull { it.responseTimeMs }.median()
 
@@ -28,8 +27,6 @@ data class SiteResult(
     val site: String,
     val successCount: Int,
     val totalCount: Int,
-    // Median time of successful requests, null if none succeeded.
-    // Nullable because results saved by older versions don't have it.
     val responseTimeMs: Long? = null
 )
 

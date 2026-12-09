@@ -36,9 +36,10 @@ class SiteCheckUtils(
     ): List<SiteResult> {
         val semaphore = Semaphore(concurrentRequests)
         return withContext(Dispatchers.IO) {
-            // Own TLS session cache for each check. With the shared one, the next strategy
-            // would resume sessions saved by the previous one and look faster than it is
-            val sslSocketFactory = SSLContext.getInstance("TLS").apply { init(null, null, null) }.socketFactory
+            val sslSocketFactory = SSLContext.getInstance("TLS").apply {
+                init(null, null, null)
+            }.socketFactory
+
             sites.map { site ->
                 async {
                     semaphore.withPermit {
