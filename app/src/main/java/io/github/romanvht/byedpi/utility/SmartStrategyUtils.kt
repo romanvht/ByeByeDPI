@@ -5,23 +5,32 @@ import io.github.romanvht.byedpi.data.StrategyResult
 
 object SmartStrategyUtils {
 
+    private val ttlRegex = Regex("""(?<=\s|^)-t\d+(?=\s|$)""")
+    private val splitOneRegex = Regex("""(?<=\s|^)-s1(?=\s|$)""")
+    private val oobOneRegex = Regex("""(?<=\s|^)-o1(?=\s|$)""")
+
     /**
-     * 1. Расширяет базовый список стратегий вариациями (изменение TTL и позиции разрыва)
+     * 1. Безопасное расширение списка: сохраняет все оригинальные стратегии без изменений,
+     * а мутации строит только по строгим границам токенов, чтобы не ломать синтаксис ciadpi.
      */
     fun expandStrategies(baseCommands: List<String>): List<String> {
         val result = LinkedHashSet<String>(baseCommands)
 
-        baseCommands.take(15).forEach { cmd ->
-            if (!cmd.contains("-t") && !cmd.contains("--ttl")) {
-                result.add("$cmd -t3")
-                result.add("$cmd -t5")
+        for (cmd in baseCommands.take(20)) {
+            // Если в стратегии уже есть -t<число>, безопасно пробуем альтернативные значения TTL (3 и 5)
+            if (ttlRegex.containsMatchIn(cmd)) {
+                result.add(ttlRegex.replace(cmd, "-t3"))
+                result.add(ttlRegex.replace(cmd, "-t5"))
             }
-            if (cmd.contains("-s1")) {
-                result.add(cmd.replace("-s1", "-s2"))
-                result.add(cmd.replace("-s1", "-s1+s"))
-            } else if (cmd.contains("-o1")) {
-                result.add(cmd.replace("-o1", "-o2"))
-                result.add(cmd.replace("-o1", "-o1+s"))
+            // Безопасно меняем только отдельно стоящий токен -s1 -> -s2 или -s1+s
+            if (splitOneRegex.containsMatchIn(cmd)) {
+                result.add(splitOneRegex.replace(cmd, "-s2"))
+                result.add(splitOneRegex.replace(cmd, "-s1+s"))
+            }
+            // Безопасно меняем только отдельно стоящий токен -o1 -> -o2 или -o1+s
+            if (oobOneRegex.containsMatchIn(cmd)) {
+                result.add(oobOneRegex.replace(cmd, "-o2"))
+                result.add(oobOneRegex.replace(cmd, "-o1+s"))
             }
         }
         return result.toList()
@@ -72,14 +81,11 @@ object SmartStrategyUtils {
             valueTransform = { it.key }
         )
 
-        // Если все сайты открылись одной стратегией, составная не нужна
         if (groupedByCommand.size <= 1) return null
 
         val sortedGroups = groupedByCommand.entries.sortedByDescending { it.value.size }
         val commandParts = mutableListOf<String>()
 
-        // Для каждой группы доменов формируем блок: -H:"site1.com site2.com" <флаги>
-        // (используем группы, кроме самой массовой, которая пойдет в конце как fallback для всех остальных сайтов)
         for ((cmd, sites) in sortedGroups.drop(1)) {
             val cleanDomains = sites.map { raw ->
                 raw.removePrefix("https://").removePrefix("http://").substringBefore("/").substringBefore(":")
@@ -88,7 +94,6 @@ object SmartStrategyUtils {
             commandParts.add("-H:\"${cleanDomains.joinToString(" ")}\" $cmd")
         }
 
-        // Последний блок без -H работает для самой большой группы и всех остальных сайтов в интернете
         val fallbackCmd = sortedGroups.first().key
         val finalCommand = commandParts.joinToString(" -An ") + " -An $fallbackCmd"
 
