@@ -8,10 +8,12 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.preference.*
 import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.utility.findPreferenceNotNull
 import androidx.appcompat.app.AlertDialog
+import io.github.romanvht.byedpi.activities.TestActivity
 import io.github.romanvht.byedpi.data.AppStatus
 import io.github.romanvht.byedpi.data.Command
 import io.github.romanvht.byedpi.data.Mode
@@ -29,6 +31,10 @@ class ByeDpiCMDSettingsFragment : PreferenceFragmentCompat() {
     private lateinit var editTextPreference: EditTextPreference
     private lateinit var historyHeader: Preference
     private val historyPreferences = mutableListOf<Preference>()
+    private val historyTestLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        editTextPreference.text = requireContext().getPreferences().getCmdArgs()
+        updateHistoryItems()
+    }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.byedpi_cmd_settings, rootKey)
@@ -52,7 +58,7 @@ class ByeDpiCMDSettingsFragment : PreferenceFragmentCompat() {
         }
 
         historyHeader.setOnPreferenceClickListener {
-            showHistoryClearDialog()
+            showHistoryMenu()
             true
         }
 
@@ -148,8 +154,9 @@ class ByeDpiCMDSettingsFragment : PreferenceFragmentCompat() {
         return parts.joinToString(" • ")
     }
 
-    private fun showHistoryClearDialog() {
+    private fun showHistoryMenu() {
         val options = arrayOf(
+            getString(R.string.cmd_history_test_all),
             getString(R.string.cmd_history_delete_unpinned),
             getString(R.string.cmd_history_delete_all),
         )
@@ -158,8 +165,14 @@ class ByeDpiCMDSettingsFragment : PreferenceFragmentCompat() {
             .setTitle(getString(R.string.cmd_history_menu))
             .setItems(options) { _, which ->
                 when (which) {
-                    0 -> deleteUnpinnedHistory()
-                    1 -> deleteAllHistory()
+                    0 -> {
+                        val commands = cmdHistoryUtils.getHistory().map { it.text }.distinct()
+                        if (commands.isNotEmpty()) {
+                            historyTestLauncher.launch(TestActivity.historyIntent(requireContext(), commands))
+                        }
+                    }
+                    1 -> deleteUnpinnedHistory()
+                    2 -> deleteAllHistory()
                 }
             }
             .setNegativeButton(getString(android.R.string.cancel), null)
@@ -178,6 +191,7 @@ class ByeDpiCMDSettingsFragment : PreferenceFragmentCompat() {
 
     private fun showActionDialog(command: Command) {
         val options = arrayOf(
+            getString(R.string.cmd_history_test),
             getString(R.string.cmd_history_apply),
             if (command.pinned) getString(R.string.cmd_history_unpin) else getString(R.string.cmd_history_pin),
             getString(R.string.cmd_history_rename),
@@ -190,12 +204,15 @@ class ByeDpiCMDSettingsFragment : PreferenceFragmentCompat() {
             .setTitle(getString(R.string.cmd_history_menu))
             .setItems(options) { _, which ->
                 when (which) {
-                    0 -> applyCommand(command.text)
-                    1 -> if (command.pinned) unpinCommand(command.text) else pinCommand(command.text)
-                    2 -> showRenameDialog(command)
-                    3 -> showEditDialog(command)
-                    4 -> ClipboardUtils.copy(requireContext(), command.text, "command")
-                    5 -> deleteCommand(command.text)
+                    0 -> historyTestLauncher.launch(
+                        TestActivity.historyIntent(requireContext(), listOf(command.text), appendResults = true),
+                    )
+                    1 -> applyCommand(command.text)
+                    2 -> if (command.pinned) unpinCommand(command.text) else pinCommand(command.text)
+                    3 -> showRenameDialog(command)
+                    4 -> showEditDialog(command)
+                    5 -> ClipboardUtils.copy(requireContext(), command.text, "command")
+                    6 -> deleteCommand(command.text)
                 }
             }
             .show()

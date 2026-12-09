@@ -30,6 +30,7 @@ import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
+import java.io.FileNotFoundException
 
 class TestService : Service() {
 
@@ -38,13 +39,16 @@ class TestService : Service() {
         private const val CHANNEL = "Proxy test"
         private const val RESULTS_FILE = "proxy_test_results.json"
         private const val NOTIFICATION_ID = 4
+        private const val EXTRA_COMMANDS = "test_commands"
+        private const val EXTRA_APPEND_RESULTS = "test_append_results"
         private val mutableState = MutableStateFlow(TestState())
         private val resultsLock = Any()
+        private val gson = Gson()
         val state: StateFlow<TestState> = mutableState.asStateFlow()
         val isRunning: Boolean
             get() = state.value.isRunning
 
-        fun start(context: Context) {
+        fun start(context: Context, commands: List<String>? = null, appendResults: Boolean = false) {
             if (isRunning) return
             ServiceManager.refresh(context)
             val previous = state.value
@@ -57,7 +61,10 @@ class TestService : Service() {
                 wasInterrupted = false,
             )
             try {
-                ContextCompat.startForegroundService(context, Intent(context, TestService::class.java).setAction(START_ACTION))
+                val intent = Intent(context, TestService::class.java).setAction(START_ACTION)
+                if (commands != null) intent.putStringArrayListExtra(EXTRA_COMMANDS, ArrayList(commands))
+                intent.putExtra(EXTRA_APPEND_RESULTS, appendResults)
+                ContextCompat.startForegroundService(context, intent)
             } catch (e: Exception) {
                 mutableState.value = previous.copy(failed = true)
                 Log.e(TAG, "Failed to start proxy tests", e)
@@ -80,10 +87,7 @@ class TestService : Service() {
             val loaded = withContext(Dispatchers.IO) {
                 val results = try {
                     synchronized(resultsLock) {
-                        AtomicFile(File(app.filesDir, RESULTS_FILE)).openRead().bufferedReader().use { reader ->
-                            val type = object : TypeToken<List<StrategyResult>>() {}.type
-                            Gson().fromJson<List<StrategyResult>>(reader, type) ?: emptyList()
-                        }
+                        readResults(AtomicFile(File(app.filesDir, RESULTS_FILE)))
                     }
                 } catch (_: Exception) {
                     emptyList()
@@ -100,10 +104,19 @@ class TestService : Service() {
                 }
             }
         }
+
+        private fun readResults(file: AtomicFile): List<StrategyResult> = try {
+            file.openRead().bufferedReader().use { reader ->
+                val type = object : TypeToken<List<StrategyResult>>() {}.type
+                gson.fromJson<List<StrategyResult>>(reader, type) ?: emptyList()
+            }
+        } catch (e: FileNotFoundException) {
+            if (file.baseFile.exists()) throw e
+            emptyList()
+        }
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val gson = Gson()
     private val engineMutex = Mutex()
     private var engine: NativeEngine? = null
     private var testJob: Job? = null
@@ -130,7 +143,10 @@ class TestService : Service() {
                         stopForeground(true)
                         stopSelfResult(startId)
                     } else if (testJob == null) {
-                        startTesting()
+                        startTesting(
+                            intent.getStringArrayListExtra(EXTRA_COMMANDS),
+                            intent.getBooleanExtra(EXTRA_APPEND_RESULTS, false),
+                        )
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to show proxy test notification", e)
@@ -158,7 +174,7 @@ class TestService : Service() {
         super.onDestroy()
     }
 
-    private fun startTesting() {
+    private fun startTesting(commands: List<String>?, appendResults: Boolean) {
         val previous = state.value.copy(isRunning = false, isStopping = false)
         testJob = scope.launch(start = CoroutineStart.LAZY) {
             val testingJob = coroutineContext.job
@@ -180,7 +196,7 @@ class TestService : Service() {
                 if (state.value.isStopping) {
                     throw CancellationException("Proxy test stopped")
                 }
-                val options = withContext(Dispatchers.IO) { loadSettings() }
+                val options = withContext(Dispatchers.IO) { loadSettings(commands) }
                 settings = options
                 if (options.sites.isEmpty()) {
                     Toast.makeText(this@TestService, R.string.test_settings_domain_empty, Toast.LENGTH_LONG).show()
@@ -208,10 +224,10 @@ class TestService : Service() {
                     }
                     strategy.isCompleted = true
                     publish(strategies)
-                    saveResults(strategies)
+                    if (!appendResults) saveResults(strategies)
                     stopEngine()
                     currentStrategy = null
-                    delay(options.delaySec * 500L)
+                    if (!appendResults || index < strategies.lastIndex) delay(options.delaySec * 500L)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -222,16 +238,22 @@ class TestService : Service() {
                 stopWatcher.cancel()
                 withContext(NonCancellable) {
                     mutableState.value = state.value.copy(isStopping = true)
-                    settings?.let { options ->
-                        currentStrategy?.takeIf { !it.isCompleted }?.let {
-                            resetStrategyResult(it, options)
-                            it.isCompleted = true
+                    if (!appendResults) {
+                        settings?.let { options ->
+                            currentStrategy?.takeIf { !it.isCompleted }?.let {
+                                resetStrategyResult(it, options)
+                                it.isCompleted = true
+                            }
                         }
                     }
                     stopEngine()
+                    val resultsToSave = if (appendResults) strategies.filter { it.isCompleted } else strategies
+                    var savedResults: List<StrategyResult>? = null
                     if (prepared) {
                         try {
-                            saveResults(strategies)
+                            if (!appendResults || resultsToSave.isNotEmpty()) {
+                                savedResults = saveResults(resultsToSave, appendResults)
+                            }
                         } catch (e: Exception) {
                             Log.e(TAG, "Failed to save proxy test results", e)
                             failed = true
@@ -242,10 +264,11 @@ class TestService : Service() {
                     @Suppress("DEPRECATION")
                     stopForeground(true)
                     stopSelfResult(lastStartId)
-                    mutableState.value = if (prepared) TestState(
+                    val results = savedResults ?: if (prepared && !appendResults) snapshot(strategies) else null
+                    mutableState.value = if (results != null) TestState(
                         runId = previous.runId,
                         isLoaded = true,
-                        strategies = snapshot(strategies),
+                        strategies = results,
                         failed = failed,
                     ) else previous.copy(failed = failed)
                 }
@@ -333,13 +356,15 @@ class TestService : Service() {
         }
     }
 
-    private fun loadSettings(): TestSettings {
+    private fun loadSettings(requestedCommands: List<String>?): TestSettings {
         val prefs = getPreferences()
-        val userCommands = prefs.getBoolean("byedpi_proxytest_usercommands", false)
-        val sniValue = prefs.getStringNotNull("byedpi_proxytest_sni", "google.com")
-        val content = if (userCommands) prefs.getStringNotNull("byedpi_proxytest_commands", "")
-        else assets.open("proxytest_strategies.list").bufferedReader().use { it.readText() }
-        val commands = content.replace("{sni}", "\"${sniValue}\"").lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val commands = requestedCommands ?: run {
+            val userCommands = prefs.getBoolean("byedpi_proxytest_usercommands", false)
+            val sniValue = prefs.getStringNotNull("byedpi_proxytest_sni", "google.com")
+            val content = if (userCommands) prefs.getStringNotNull("byedpi_proxytest_commands", "")
+            else assets.open("proxytest_strategies.list").bufferedReader().use { it.readText() }
+            content.replace("{sni}", "\"${sniValue}\"").lines().map { it.trim() }.filter { it.isNotEmpty() }
+        }
         val host = prefs.getStringNotNull("byedpi_proxy_ip", "127.0.0.1")
         val port = prefs.getIntStringNotNull("byedpi_proxy_port", 1080)
         val delaySec = prefs.getIntStringNotNull("byedpi_proxytest_delay", 1).coerceAtLeast(0)
@@ -361,11 +386,17 @@ class TestService : Service() {
     private fun snapshot(strategies: List<StrategyResult>): List<StrategyResult> =
         strategies.map { it.copy(siteResults = it.siteResults.toMutableList()) }
 
-    private suspend fun saveResults(strategies: List<StrategyResult>) {
-        val results = snapshot(strategies)
-        withContext(Dispatchers.IO) {
+    private suspend fun saveResults(strategies: List<StrategyResult>, appendResults: Boolean = false): List<StrategyResult> {
+        val current = snapshot(strategies)
+        return withContext(Dispatchers.IO) {
             synchronized(resultsLock) {
                 val file = AtomicFile(File(filesDir, RESULTS_FILE))
+                val results = if (appendResults) {
+                    val updatedCommands = current.mapTo(mutableSetOf()) { it.command }
+                    current + readResults(file).filterNot { it.command in updatedCommands }
+                } else {
+                    current
+                }
                 val output = file.startWrite()
                 try {
                     output.write(gson.toJson(results).toByteArray(Charsets.UTF_8))
@@ -374,6 +405,7 @@ class TestService : Service() {
                     file.failWrite(output)
                     throw e
                 }
+                results
             }
         }
     }
