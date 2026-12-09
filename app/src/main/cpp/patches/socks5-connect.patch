@@ -1,0 +1,380 @@
+diff --git a/conev.c b/conev.c
+index f9218cb..90ee2b8 100644
+--- a/conev.c
++++ b/conev.c
+@@ -96,6 +96,8 @@ void del_event(struct poolhd *pool, struct eval *val)
+         buff_push(pool, val->buff);
+         val->buff = 0;
+     }
++    free(val->socks);
++    val->socks = 0;
+     if (val->sq_buff) {
+         buff_push(pool, val->sq_buff);
+         val->sq_buff = 0;
+diff --git a/conev.h b/conev.h
+index 02f2597..8515d84 100644
+--- a/conev.h
++++ b/conev.h
+@@ -72,7 +72,7 @@ struct eval {
+     struct eval *tv_next, *tv_prev;
+     
+     evcb_t after_conn_cb;
+-    int conn_state;
++    struct socks_handshake *socks;
+     
+     struct eval *pair;
+     struct buffer *buff, *sq_buff;
+diff --git a/extend.c b/extend.c
+index 2eea4ea..f6e2d69 100644
+--- a/extend.c
++++ b/extend.c
+@@ -135,49 +135,167 @@ static struct elem_i *cache_add(
+ }
+ 
+ 
+-static int on_socks_recv(struct poolhd *pool, struct eval *val, int t)
++enum socks_stage {
++    SOCKS_METHOD, SOCKS_AUTH, SOCKS_CONNECT_HEADER, SOCKS_CONNECT_DOMAIN,
++    SOCKS_CONNECT_ADDRESS
++};
++
++struct socks_handshake {
++    enum socks_stage stage;
++    size_t length, offset;
++    uint8_t data[3 + 2 * 255];
++};
++
++
++static int socks_done(struct poolhd *pool, struct eval *val, int events)
+ {
+-    struct s5_req r = { 0 };
+-    
+-    ssize_t n = recv(val->fd, (char *)&r, sizeof(r), 0);
+-    if (n < 2) {
+-        uniperror("socks recv");
+-        return (val->after_conn_cb)(pool, val, POLLERR);
++    free(val->socks);
++    val->socks = 0;
++    val->cb = val->after_conn_cb;
++    return val->cb(pool, val, events);
++}
++
++
++static int on_socks_send(struct poolhd *pool, struct eval *val, int events);
++
++static int on_socks_recv(struct poolhd *pool, struct eval *val, int events)
++{
++    if (events & POLLERR) {
++        return socks_done(pool, val, POLLERR);
+     }
+-    if (r.ver != S_VER5 || r.cmd != S_ER_OK) {
+-        LOG(LOG_E, "socks answer: %d\n", r.cmd);
+-        return (val->after_conn_cb)(pool, val, POLLERR);
++    struct socks_handshake *s = val->socks;
++    ssize_t n = recv(val->fd, (char *)s->data + s->offset, s->length - s->offset, 0);
++    if (n < 0 && (get_e() == EAGAIN || get_e() == EINTR)) {
++        return 0;
+     }
+-    if (val->conn_state != FLAG_S5) {
+-        r.cmd = S_CMD_CONN;
+-        int len = s5_set_addr((char *)&r, sizeof(r), &val->addr, 0);
+-        
+-        if (send(val->fd, (char *)&r, len, 0) < 0) {
+-            uniperror("socks send");
+-            return (val->after_conn_cb)(pool, val, POLLERR);
++    if (n <= 0) {
++        return socks_done(pool, val, POLLERR);
++    }
++    s->offset += n;
++    if (s->offset < s->length) {
++        return 0;
++    }
++
++    const struct desync_params *dp = val->pair->dp;
++    s->offset = 0;
++    switch (s->stage) {
++    case SOCKS_METHOD:
++        if (s->data[0] != S_VER5 ||
++                s->data[1] != (dp->out_user_len ? S_AUTH_USERPASS : S_AUTH_NONE)) {
++            break;
++        }
++        if (dp->out_user_len) {
++            s->stage = SOCKS_AUTH;
++            s->data[0] = 1;
++            s->data[1] = dp->out_user_len;
++            memcpy(s->data + 2, dp->out_user, dp->out_user_len);
++            s->data[2 + dp->out_user_len] = dp->out_pass_len;
++            memcpy(s->data + 3 + dp->out_user_len, dp->out_pass, dp->out_pass_len);
++            s->length = 3 + dp->out_user_len + dp->out_pass_len;
++            return on_socks_send(pool, val, POLLOUT);
++        }
++        goto send_connect;
++    case SOCKS_AUTH:
++        if (s->data[0] != 1 || s->data[1] != 0) {
++            LOG(LOG_E, "upstream SOCKS5 authentication failed\n");
++            break;
++        }
++    send_connect:
++        s->stage = SOCKS_CONNECT_HEADER;
++        s->data[0] = S_VER5;
++        s->data[1] = S_CMD_CONN;
++        s->data[2] = 0;
++        s->length = s5_set_addr((char *)s->data, sizeof(s->data), &val->addr, 0);
++        return on_socks_send(pool, val, POLLOUT);
++    case SOCKS_CONNECT_HEADER:
++        if (s->data[0] != S_VER5 || s->data[1] != S_ER_OK || s->data[2] != 0) {
++            break;
+         }
+-        val->conn_state = FLAG_S5;
++        switch (s->data[3]) {
++        case S_ATP_I4:
++            s->length = S_SIZE_I4 - 4;
++            break;
++        case S_ATP_I6:
++            s->length = S_SIZE_I6 - 4;
++            break;
++        case S_ATP_ID:
++            s->stage = SOCKS_CONNECT_DOMAIN;
++            s->length = 1;
++            return 0;
++        default:
++            return socks_done(pool, val, POLLERR);
++        }
++        s->stage = SOCKS_CONNECT_ADDRESS;
++        return 0;
++    case SOCKS_CONNECT_DOMAIN:
++        if (!s->data[0]) {
++            break;
++        }
++        s->length = s->data[0] + 2;
++        s->stage = SOCKS_CONNECT_ADDRESS;
+         return 0;
++    case SOCKS_CONNECT_ADDRESS:
++        return socks_done(pool, val, POLLOUT);
+     }
+-    val->cb = val->after_conn_cb;
+-    
+-    return (val->cb)(pool, val, POLLOUT);
++    return socks_done(pool, val, POLLERR);
+ }
+ 
+-static int on_socks_conn(struct poolhd *pool, struct eval *val, int t)
++
++static int on_socks_send(struct poolhd *pool, struct eval *val, int events)
+ {
+-    static const char data[3] = { S_VER5, 0x01, 0x00 };
+-    
+-    if (send(val->fd, (char *)data, sizeof(data), 0) < 0) {
+-        uniperror("socks send");
+-        return (val->after_conn_cb)(pool, val, t);
++    if (events & POLLERR) {
++        return socks_done(pool, val, POLLERR);
+     }
+-    if (mod_etype(pool, val, POLLIN)) {
+-        uniperror("mod_etype");
+-        return -1;
++    struct socks_handshake *s = val->socks;
++    // The address starts at byte 4. Split after its first byte, then let
++    // the event loop wait before writing the remainder on the TCP stream.
++    static const size_t split_offset = 5;
++    bool first_part = params.split_socks_connect &&
++        s->stage == SOCKS_CONNECT_HEADER && s->offset < split_offset;
++    size_t end = first_part ? split_offset : s->length;
++    ssize_t n = send(val->fd, (char *)s->data + s->offset, end - s->offset, 0);
++    if (n < 0 && (get_e() == EAGAIN || get_e() == EINTR)) {
++        n = 0;
+     }
++    if (n < 0) {
++        return socks_done(pool, val, POLLERR);
++    }
++    s->offset += n;
++    if (first_part && s->offset == split_offset) {
++        val->cb = &on_socks_send;
++        if (mod_etype(pool, val, 0)) {
++            return -1;
++        }
++        set_timer(pool, val, 40);
++        return 0;
++    }
++    if (s->offset < s->length) {
++        val->cb = &on_socks_send;
++        return mod_etype(pool, val, POLLOUT);
++    }
++    s->offset = 0;
++    s->length = s->stage == SOCKS_CONNECT_HEADER ? 4 : 2;
+     val->cb = &on_socks_recv;
+-    return 0;
++    return mod_etype(pool, val, POLLIN);
++}
++
++
++static int on_socks_conn(struct poolhd *pool, struct eval *val, int events)
++{
++    if (events & POLLERR) {
++        return socks_done(pool, val, POLLERR);
++    }
++    struct socks_handshake *s = calloc(1, sizeof(*s));
++    if (!s) {
++        return -1;
++    }
++    val->socks = s;
++    s->stage = SOCKS_METHOD;
++    s->data[0] = S_VER5;
++    s->data[1] = 1;
++    s->data[2] = val->pair->dp->out_user_len ? S_AUTH_USERPASS : S_AUTH_NONE;
++    s->length = 3;
++    return on_socks_send(pool, val, events);
+ }
+ 
+ 
+diff --git a/main.c b/main.c
+index 8e4860b..8e57ca8 100644
+--- a/main.c
++++ b/main.c
+@@ -65,6 +65,9 @@ struct params params = {
+ static const char help_text[] = {
+     "    -i, --ip, <ip>            Listening IP, default 0.0.0.0\n"
+     "    -p, --port <num>          Listening port, default 1080\n"
++    "    -C, --connect-to <addr>   Outbound TCP or SOCKS5 proxy\n"
++    "                             socks5://[user:pass@]host:port\n"
++    "        --split-socks-connect Split outbound SOCKS5 CONNECT inside its destination address\n"
+     #ifdef DAEMON
+     "    -D, --daemon              Daemonize\n"
+     "    -w, --pidfile <filename>  Write PID to file\n"
+@@ -125,6 +128,8 @@ static const char help_text[] = {
+ };
+ 
+ 
++enum { OPT_SPLIT_SOCKS_CONNECT = 256 };
++
+ const struct option options[] = {
+     #ifdef DAEMON
+     {"daemon",        0, 0, 'D'},
+@@ -189,6 +194,7 @@ const struct option options[] = {
+     #endif
+     {"ipset",         1, 0, 'j'},
+     {"connect-to",    1, 0, 'C'}, //
++    {"split-socks-connect", 0, 0, OPT_SPLIT_SOCKS_CONNECT},
+     {"comment",       1, 0, '#'}, //
+     {"cache-merge",   1, 0, '/'},
+     {0}
+@@ -693,15 +699,17 @@ int parse_args(int argc, char **argv)
+         optc += options[i].has_arg;
+         
+     char opt[optc + 1];
+-    opt[optc] = 0;
+-    
+-    for (int i = 0, o = 0; o < optc; i++, o++) {
+-        opt[o] = options[i].val;
++    int o = 0;
++    for (int i = 0; options[i].name; i++) {
++        if (options[i].val <= 0 || options[i].val > UCHAR_MAX) {
++            continue;
++        }
++        opt[o++] = options[i].val;
+         for (int c = options[i].has_arg; c; c--) {
+-            o++;
+-            opt[o] = ':';
++            opt[o++] = ':';
+         }
+     }
++    opt[o] = 0;
+     //
+     if (!params.laddr.in.sin_port) {
+         params.laddr.in.sin_port = htons(1080);
+@@ -1239,15 +1247,45 @@ int parse_args(int argc, char **argv)
+             params.await_int = atoi(optarg);
+             break;
+             
+-        case 'C':
+-            dp->out_type = get_addr_scheme(optarg, &dp->out_addr);
+-            if ((dp->out_type & OUT_SUPPORT) != dp->out_type
++        case OPT_SPLIT_SOCKS_CONNECT:
++            params.split_socks_connect = true;
++            break;
++
++        case 'C': {
++            const char *addr = optarg;
++            const char *at = strrchr(addr, '@');
++            dp->out_user_len = 0;
++            if (at) {
++                static const char scheme[] = "socks5://";
++                if (strncmp(addr, scheme, sizeof(scheme) - 1)) {
++                    invalid = 1;
++                    break;
++                }
++                const char *user = addr + sizeof(scheme) - 1;
++                const char *colon = memchr(user, ':', at - user);
++                if (!colon || colon == user || colon + 1 == at
++                        || colon - user > 255 || at - colon - 1 > 255
++                        || memchr(user, '@', colon - user) || !at[1]) {
++                    invalid = 1;
++                    break;
++                }
++                dp->out_user = user;
++                dp->out_user_len = colon - user;
++                dp->out_pass = colon + 1;
++                dp->out_pass_len = at - colon - 1;
++                addr = at + 1;
++            }
++            memset(&dp->out_addr, 0, sizeof(dp->out_addr));
++            int mode = get_addr_scheme(addr, &dp->out_addr);
++            if (mode < 0 || (mode & OUT_SUPPORT) != mode || (at && mode)
+                     || !dp->out_addr.in6.sin6_port) {
+                 invalid = 1;
++                break;
+             }
+-            if (!dp->out_type) dp->out_type = MODE_SOCKS5;
++            dp->out_type = mode ? mode : MODE_SOCKS5;
+             params.delay_conn = 1;
+             break;
++        }
+         
+         #ifdef __linux__
+         case 'P':
+@@ -1266,7 +1304,11 @@ int parse_args(int argc, char **argv)
+         }
+     }
+     if (invalid) {
+-        fprintf(stderr, "invalid value: -%c %s\n", rez, optarg);
++        if (rez == 'C') {
++            fprintf(stderr, "invalid value for --connect-to\n");
++        } else {
++            fprintf(stderr, "invalid value: -%c %s\n", rez, optarg);
++        }
+         return -1;
+     }
+     if (all_limited) {
+diff --git a/params.h b/params.h
+index 67b5041..bb05e5e 100644
+--- a/params.h
++++ b/params.h
+@@ -123,6 +123,8 @@ struct desync_params {
+     
+     uint16_t out_type;
+     union sockaddr_u out_addr;
++    const char *out_user, *out_pass;
++    uint8_t out_user_len, out_pass_len;
+     
+     int _optind;
+     int id;
+@@ -156,6 +158,7 @@ struct params {
+     bool resolve;
+     bool udp;
+     bool delay_conn;
++    bool split_socks_connect;
+     bool auto_reconnect;
+     int max_open;
+     int debug;
+diff --git a/proxy.h b/proxy.h
+index 73fbfc4..8c635e4 100644
+--- a/proxy.h
++++ b/proxy.h
+@@ -53,6 +53,7 @@ struct s5_rep {
+ #pragma pack(pop)
+ 
+ #define S_AUTH_NONE 0x00
++#define S_AUTH_USERPASS 0x02
+ #define S_AUTH_BAD 0xff
+ 
+ #define S_ATP_I4 0x01

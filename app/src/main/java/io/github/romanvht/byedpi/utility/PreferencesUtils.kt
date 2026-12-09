@@ -50,7 +50,7 @@ fun SharedPreferences.checkIpAndPortInCmd(): Pair<String?, String?> {
 fun List<String>.checkIpAndPortInArgs(): Pair<String?, String?> {
     val flags = setOf(
         "--daemon", "--no-domain", "--no-ipv6", "--no-udp", "--help", "--version",
-        "--transparent", "--tfo", "--md5sig", "--wait-send", "--drop-sack",
+        "--transparent", "--tfo", "--md5sig", "--wait-send", "--drop-sack", "--split-socks-connect",
     )
     var host: String? = null
     var port: String? = null
