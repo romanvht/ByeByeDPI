@@ -213,6 +213,11 @@ class TestService : Service() {
                     currentStrategy = null
                     delay(options.delaySec * 500L)
                 }
+                SmartStrategyUtils.buildCompositeStrategy(strategies)?.let { composite ->
+                    strategies.add(0, composite)
+                    publish(strategies)
+                    saveResults(strategies)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -339,7 +344,8 @@ class TestService : Service() {
         val sniValue = prefs.getStringNotNull("byedpi_proxytest_sni", "google.com")
         val content = if (userCommands) prefs.getStringNotNull("byedpi_proxytest_commands", "")
         else assets.open("proxytest_strategies.list").bufferedReader().use { it.readText() }
-        val commands = content.replace("{sni}", "\"${sniValue}\"").lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val rawCommands = content.replace("{sni}", "\"${sniValue}\"").lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val commands = if (userCommands) rawCommands else SmartStrategyUtils.expandStrategies(rawCommands)
         val host = prefs.getStringNotNull("byedpi_proxy_ip", "127.0.0.1")
         val port = prefs.getIntStringNotNull("byedpi_proxy_port", 1080)
         val delaySec = prefs.getIntStringNotNull("byedpi_proxytest_delay", 1).coerceAtLeast(0)
