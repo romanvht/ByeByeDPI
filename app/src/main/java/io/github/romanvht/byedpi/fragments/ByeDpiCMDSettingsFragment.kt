@@ -168,7 +168,9 @@ class ByeDpiCMDSettingsFragment : PreferenceFragmentCompat() {
                     0 -> {
                         val commands = cmdHistoryUtils.getHistory().map { it.text }.distinct()
                         if (commands.isNotEmpty()) {
-                            historyTestLauncher.launch(TestActivity.historyIntent(requireContext(), commands))
+                            historyTestLauncher.launch(
+                                TestActivity.historyIntent(requireContext(), commands, R.string.cmd_history_test_all),
+                            )
                         }
                     }
                     1 -> deleteUnpinnedHistory()
@@ -205,7 +207,7 @@ class ByeDpiCMDSettingsFragment : PreferenceFragmentCompat() {
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> historyTestLauncher.launch(
-                        TestActivity.historyIntent(requireContext(), listOf(command.text), appendResults = true),
+                        TestActivity.historyIntent(requireContext(), listOf(command.text), R.string.cmd_history_test),
                     )
                     1 -> applyCommand(command.text)
                     2 -> if (command.pinned) unpinCommand(command.text) else pinCommand(command.text)

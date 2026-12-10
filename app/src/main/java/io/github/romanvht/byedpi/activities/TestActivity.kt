@@ -12,6 +12,7 @@ import android.view.WindowManager
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.annotation.StringRes
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -40,12 +41,12 @@ class TestActivity : BaseActivity() {
 
     companion object {
         private const val EXTRA_COMMANDS = "test_commands"
-        private const val EXTRA_APPEND_RESULTS = "test_append_results"
+        private const val EXTRA_TITLE = "test_title"
 
-        fun historyIntent(context: Context, commands: List<String>, appendResults: Boolean = false): Intent =
+        fun historyIntent(context: Context, commands: List<String>, @StringRes title: Int): Intent =
             Intent(context, TestActivity::class.java)
                 .putStringArrayListExtra(EXTRA_COMMANDS, ArrayList(commands))
-                .putExtra(EXTRA_APPEND_RESULTS, appendResults)
+                .putExtra(EXTRA_TITLE, title)
     }
 
     private lateinit var strategiesRecyclerView: RecyclerView
@@ -60,7 +61,6 @@ class TestActivity : BaseActivity() {
     private val isTesting: Boolean get() = TestService.isRunning
     private val prefs by lazy { getPreferences() }
     private val requestedCommands by lazy { intent.getStringArrayListExtra(EXTRA_COMMANDS) }
-    private val appendResults by lazy { intent.getBooleanExtra(EXTRA_APPEND_RESULTS, false) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,7 +69,7 @@ class TestActivity : BaseActivity() {
         setupToolbar()
 
         if (requestedCommands != null) {
-            setTitle(if (appendResults) R.string.cmd_history_test else R.string.cmd_history_test_all)
+            setTitle(intent.getIntExtra(EXTRA_TITLE, R.string.title_test))
         }
 
         cmdHistoryUtils = HistoryUtils(this)
@@ -99,7 +99,12 @@ class TestActivity : BaseActivity() {
         startStopButton.setOnClickListener {
             startStopButton.isClickable = false
 
-            if (isTesting) TestService.stop() else TestService.start(this, requestedCommands, appendResults)
+            if (isTesting) {
+                TestService.stop()
+            } else {
+                val commands = requestedCommands
+                TestService.start(this, commands, appendResults = commands != null)
+            }
 
             startStopButton.postDelayed({ startStopButton.isClickable = true }, 1000)
         }
