@@ -246,4 +246,8 @@
     <string name="file_picker_unavailable">Құрылғыда жүйелік файл таңдау құралы жоқ. Жалғастыру үшін қолданбаға файлдарға рұқсат беріңіз.</string>
     <string name="grant_access">Рұқсат беру</string>
     <string name="storage_access_not_granted">Файлдарға рұқсат берілмеді</string>
+    <string name="byedpi_socks5_fallback">Қосалқы SOCKS5 проксиі</string>
+    <string name="byedpi_socks5_fallback_description">Тікелей TCP қосылымы сәтсіз болса, ByeDPI аутентификацияны қажет етпейтін SOCKS5 проксиі арқылы қайталап көре алады. 127.0.0.1:1081 немесе [2001:db8::1]:1080 сияқты мекенжайды енгізіңіз. Қосалқы проксиді өшіру үшін өрісті бос қалдырыңыз. Пәрмендегі проксиге басымдық беріледі.</string>
+    <string name="byedpi_socks5_fallback_disabled">Өшірулі</string>
+    <string name="byedpi_socks5_fallback_invalid">Жарамды SOCKS5 мекенжайы мен портын енгізіңіз. Олар ByeDPI тыңдайтын мекенжай мен портқа сәйкес келмеуі керек.</string>
 </resources>

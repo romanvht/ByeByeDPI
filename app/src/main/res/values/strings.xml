@@ -246,4 +246,8 @@
     <string name="file_picker_unavailable">На устройстве отсутствует системный выбор файлов. Для продолжения предоставьте приложению доступ к файлам.</string>
     <string name="grant_access">Предоставить доступ</string>
     <string name="storage_access_not_granted">Доступ к файлам не предоставлен</string>
+    <string name="byedpi_socks5_fallback">Резервный SOCKS5-прокси</string>
+    <string name="byedpi_socks5_fallback_description">Если прямое TCP-соединение не удалось, ByeDPI может повторить попытку через SOCKS5 без авторизации. Укажите адрес, например 127.0.0.1:1081 или [2001:db8::1]:1080. Пустое поле отключает резерв. Прокси из команды имеет приоритет.</string>
+    <string name="byedpi_socks5_fallback_disabled">Отключён</string>
+    <string name="byedpi_socks5_fallback_invalid">Укажите корректные IP-адрес и порт SOCKS5. Адрес и порт не должны совпадать с адресом и портом ByeDPI.</string>
 </resources>

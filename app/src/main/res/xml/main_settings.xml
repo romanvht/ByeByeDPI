@@ -114,6 +114,13 @@
             app:useSimpleSummaryProvider="true"
             app:fragment="io.github.romanvht.byedpi.fragments.ByeDpiCMDSettingsFragment" />
 
+        <EditTextPreference
+            android:key="byedpi_socks5_fallback"
+            android:icon="@drawable/ic_network"
+            android:title="@string/byedpi_socks5_fallback"
+            android:dialogMessage="@string/byedpi_socks5_fallback_description"
+            android:defaultValue="" />
+
         <Preference
             android:key="proxy_test"
             android:icon="@drawable/ic_speed"

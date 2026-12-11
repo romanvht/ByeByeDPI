@@ -46,14 +46,18 @@ internal class NativeEngine(
         fun configuration(context: Context): Configuration {
             val preferences = context.getPreferences()
             val proxy = ByeDpiProxyPreferences.fromSharedPreferences(preferences, context)
-            val args = when (proxy) {
+            val strategy = when (proxy) {
                 is ByeDpiProxyCmdPreferences -> proxy.args
                 is ByeDpiProxyUIPreferences -> proxy.uiargs
             }
+            val args = strategy.toList()
             val (defaultHost, defaultPort) = preferences.getProxyIpAndPort()
-            val (host, port) = args.toList().checkIpAndPortInArgs()
+            val (host, port) = args.checkIpAndPortInArgs()
+            val listener = (host ?: defaultHost) to (port ?: defaultPort)
+            val fallback = preferences.all[SOCKS5_FALLBACK_KEY] as? String
             return Configuration(
-                args.toList(), host ?: defaultHost, (port ?: defaultPort).toInt(),
+                args.withSocks5Fallback(fallback.orEmpty(), listener, fromUi = proxy is ByeDpiProxyUIPreferences),
+                listener.first, listener.second.toInt(),
                 dns = if (PrivateDnsUtils.getState(context) is PrivateDnsState.Configured) ""
                     else preferences.getStringNotNull("dns_ip", "1.1.1.1"),
                 ipv6 = preferences.getBoolean("ipv6_enable", false),
