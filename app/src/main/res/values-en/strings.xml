@@ -242,4 +242,6 @@
     <string name="file_picker_unavailable">The device has no system file picker. Grant the app file access to continue.</string>
     <string name="grant_access">Grant access</string>
     <string name="storage_access_not_granted">File access was not granted</string>
+    <string name="block_quic">Disable QUIC</string>
+    <string name="block_quic_summary">Blocks tunnel UDP traffic, forcing browsers and YouTube to use TCP</string>
 </resources>

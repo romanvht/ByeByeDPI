@@ -10,6 +10,7 @@ import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.RemoteException
 import android.util.Log
+import androidx.preference.PreferenceManager
 import io.github.romanvht.byedpi.core.ByeDpiProxy
 import io.github.romanvht.byedpi.core.TProxyService
 import io.github.romanvht.byedpi.data.Configuration
@@ -249,7 +250,8 @@ internal class NativeSession(
                         appendLine("socks5:")
                         appendLine("  address: $socksHost")
                         appendLine("  port: $socksPort")
-                        appendLine("  udp: udp")
+                        val blockQuic = PreferenceManager.getDefaultSharedPreferences(service).getBoolean("block_quic", false)
+                        appendLine("  udp: ${if (blockQuic) "tcp" else "udp"}")
                     }
                     tunnelThread = runNative("HEV") { TProxyService.startTunnel(tunnelConfig, fd.fd) }
                     delay(100)

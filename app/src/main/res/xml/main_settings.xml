@@ -98,6 +98,13 @@
             android:title="@string/ipv6_setting"
             android:defaultValue="false" />
 
+        <SwitchPreference
+            android:key="block_quic"
+            android:icon="@drawable/ic_network"
+            android:title="@string/block_quic"
+            android:summary="@string/block_quic_summary"
+            android:defaultValue="false" />
+
         <ListPreference
             android:key="applist_type"
             android:icon="@drawable/ic_filter_list"

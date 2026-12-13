@@ -253,4 +253,6 @@
     <string name="file_picker_unavailable">На устройстве отсутствует системный выбор файлов. Для продолжения предоставьте приложению доступ к файлам.</string>
     <string name="grant_access">Предоставить доступ</string>
     <string name="storage_access_not_granted">Доступ к файлам не предоставлен</string>
+    <string name="block_quic">Отключить QUIC</string>
+    <string name="block_quic_summary">Блокирует UDP-трафик туннеля и переводит браузеры и YouTube на TCP</string>
 </resources>
