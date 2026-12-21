@@ -49,6 +49,7 @@ object SettingsUtils {
         "tr" -> LocaleListCompat.forLanguageTags("tr")
         "kk" -> LocaleListCompat.forLanguageTags("kk")
         "vi" -> LocaleListCompat.forLanguageTags("vi")
+        "ar" -> LocaleListCompat.forLanguageTags("ar")
         else -> {
             Log.w(TAG, "Invalid value for language: $lang")
             null

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <array name="languages">
+        <item name="system">تلقائي</item>
+        <item name="ru">Русский</item>
+        <item name="en">English</item>
+        <item name="tr">Türkçe</item>
+        <item name="kk">Қазақша</item>
+        <item name="vi">Tiếng Việt</item>
+        <item name="ar">العربية</item>
+    </array>
+
+    <array name="themes">
+        <item name="system">النظام</item>
+        <item name="light">فاتح</item>
+        <item name="dark">داكن</item>
+    </array>
+
+    <array name="byedpi_hosts_modes">
+        <item name="disable">معطّل</item>
+        <item name="blacklist">قائمة سوداء</item>
+        <item name="whitelist">قائمة بيضاء</item>
+    </array>
+
+    <array name="applist_types">
+        <item name="disable">معطّل</item>
+        <item name="blacklist">قائمة سوداء</item>
+        <item name="whitelist">قائمة بيضاء</item>
+    </array>
+</resources>
