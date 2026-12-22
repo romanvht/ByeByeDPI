@@ -246,4 +246,18 @@
     <string name="file_picker_unavailable">Құрылғыда жүйелік файл таңдау құралы жоқ. Жалғастыру үшін қолданбаға файлдарға рұқсат беріңіз.</string>
     <string name="grant_access">Рұқсат беру</string>
     <string name="storage_access_not_granted">Файлдарға рұқсат берілмеді</string>
+    <string name="profile_default_name">Негізгі</string>
+    <string name="profiles">Баптау профильдері</string>
+    <string name="profile_create">Профиль құру</string>
+    <string name="profile_name_hint">Профиль атауы</string>
+    <string name="profile_current">Ағымдағы профиль</string>
+    <string name="profile_select">Таңдау</string>
+    <string name="profile_rename">Атын өзгерту</string>
+    <string name="profile_delete">Жою</string>
+    <string name="profile_delete_confirmation">«%1$s» профилін жою керек пе? Оның барлық баптаулары, тарихы және домендер тізімдері жойылады.</string>
+    <string name="profile_created">«%1$s» профилі құрылды</string>
+    <string name="profile_deleted">Профиль жойылды</string>
+    <string name="profile_switched">Профиль: %1$s</string>
+    <string name="profile_name_empty">Профиль атауы бос болмауы керек</string>
+    <string name="profile_name_exists">Бұл атпен профиль бар</string>
 </resources>

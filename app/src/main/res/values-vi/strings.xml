@@ -247,4 +247,18 @@
     <string name="file_picker_unavailable">Thiết bị không có trình chọn tệp hệ thống. Hãy cấp quyền truy cập tệp cho ứng dụng để tiếp tục.</string>
     <string name="grant_access">Cấp quyền</string>
     <string name="storage_access_not_granted">Chưa cấp quyền truy cập tệp</string>
+    <string name="profile_default_name">Mặc định</string>
+    <string name="profiles">Hồ sơ cài đặt</string>
+    <string name="profile_create">Tạo hồ sơ</string>
+    <string name="profile_name_hint">Tên hồ sơ</string>
+    <string name="profile_current">Hồ sơ hiện tại</string>
+    <string name="profile_select">Chọn</string>
+    <string name="profile_rename">Đổi tên</string>
+    <string name="profile_delete">Xóa</string>
+    <string name="profile_delete_confirmation">Xóa hồ sơ \"%1$s\"? Tất cả cài đặt, lịch sử và danh sách miền của hồ sơ sẽ bị xóa.</string>
+    <string name="profile_created">Đã tạo hồ sơ \"%1$s\"</string>
+    <string name="profile_deleted">Đã xóa hồ sơ</string>
+    <string name="profile_switched">Hồ sơ: %1$s</string>
+    <string name="profile_name_empty">Tên hồ sơ không được để trống</string>
+    <string name="profile_name_exists">Đã có hồ sơ với tên này</string>
 </resources>

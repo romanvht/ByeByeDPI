@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
-import androidx.preference.PreferenceManager
 import io.github.romanvht.byedpi.data.Mode
 
 private const val DEFAULT_CMD_ARGS = "-o1 -a1 -r-5+se"
@@ -13,7 +12,15 @@ val PreferenceFragmentCompat.sharedPreferences
     get() = preferenceScreen.sharedPreferences
 
 fun Context.getPreferences(): SharedPreferences =
-    PreferenceManager.getDefaultSharedPreferences(this)
+    ProfileUtils.getPreferencesForProfile(this, ProfileUtils.getActiveProfileId(this))
+
+fun Context.getPreferencesName(): String =
+    ProfileUtils.preferencesNameForProfile(this, ProfileUtils.getActiveProfileId(this))
+
+fun PreferenceFragmentCompat.applyProfilePreferences() {
+    preferenceManager.sharedPreferencesName = requireContext().getPreferencesName()
+    preferenceManager.sharedPreferencesMode = Context.MODE_PRIVATE
+}
 
 fun SharedPreferences.getIntStringNotNull(key: String, defValue: Int): Int =
     getString(key, defValue.toString())?.toIntOrNull() ?: defValue

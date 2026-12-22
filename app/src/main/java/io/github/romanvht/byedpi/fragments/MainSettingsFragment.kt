@@ -26,6 +26,7 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
         }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        applyProfilePreferences()
         setPreferencesFromResource(R.xml.main_settings, rootKey)
 
         setEditTextPreferenceListener("byedpi_proxy_ip") { checkIp(it) }
@@ -41,6 +42,16 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
         findPreferenceNotNull<ListPreference>("app_theme")
             .setOnPreferenceChangeListener { _, newValue ->
                 SettingsUtils.setTheme(newValue as String)
+                true
+            }
+
+        findPreferenceNotNull<Preference>("profiles")
+            .setOnPreferenceClickListener {
+                parentFragmentManager
+                    .beginTransaction()
+                    .replace(R.id.settings, ProfilesFragment())
+                    .addToBackStack(null)
+                    .commit()
                 true
             }
 
@@ -121,6 +132,9 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
         val uiSettings = findPreferenceNotNull<Preference>("byedpi_ui_settings")
         val cmdSettings = findPreferenceNotNull<Preference>("byedpi_cmd_settings")
         val proxyTest = findPreferenceNotNull<Preference>("proxy_test")
+        val profiles = findPreferenceNotNull<Preference>("profiles")
+
+        profiles.summary = ProfileUtils.getActiveProfile(requireContext()).name
 
         if (cmdEnable) {
             val (cmdIp, cmdPort) = sharedPreferences?.checkIpAndPortInCmd() ?: Pair(null, null)

@@ -7,6 +7,11 @@
     <androidx.preference.PreferenceCategory
         android:title="@string/general_category">
 
+        <Preference
+            android:key="profiles"
+            android:icon="@drawable/ic_profile"
+            android:title="@string/profiles" />
+
         <ListPreference
             android:key="language"
             android:icon="@drawable/ic_language"

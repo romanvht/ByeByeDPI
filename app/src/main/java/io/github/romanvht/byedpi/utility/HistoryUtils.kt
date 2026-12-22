@@ -9,7 +9,8 @@ import androidx.core.content.edit
 class HistoryUtils(context: Context) {
 
     private val context = context.applicationContext
-    private val sharedPreferences: SharedPreferences = context.getPreferences()
+    private val sharedPreferences: SharedPreferences
+        get() = context.getPreferences()
     private val historyKey = "byedpi_command_history"
     private val maxHistorySize = 40
 

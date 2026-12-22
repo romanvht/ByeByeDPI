@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.io.File
 import java.io.FileNotFoundException
 
 class TestService : Service() {
@@ -37,7 +36,7 @@ class TestService : Service() {
     companion object {
         private const val TAG = "TestService"
         private const val CHANNEL = "Proxy test"
-        private const val RESULTS_FILE = "proxy_test_results.json"
+        private const val RESULTS_BASE_NAME = "proxy_test_results"
         private const val NOTIFICATION_ID = 4
         private const val EXTRA_COMMANDS = "test_commands"
         private const val EXTRA_APPEND_RESULTS = "test_append_results"
@@ -80,6 +79,12 @@ class TestService : Service() {
             state.first { !it.isRunning }
         }
 
+        fun resetStateForProfileChange() {
+            if (!isRunning) {
+                mutableState.value = TestState(runId = state.value.runId + 1)
+            }
+        }
+
         suspend fun loadResults(context: Context) {
             val previous = state.value
             if (previous.isLoaded || previous.isRunning) return
@@ -87,7 +92,9 @@ class TestService : Service() {
             val loaded = withContext(Dispatchers.IO) {
                 val results = try {
                     synchronized(resultsLock) {
-                        readResults(AtomicFile(File(app.filesDir, RESULTS_FILE)))
+                        readResults(AtomicFile(
+                            ProfileUtils.activeProfileFile(app, RESULTS_BASE_NAME, "json")
+                        ))
                     }
                 } catch (_: Exception) {
                     emptyList()
@@ -390,7 +397,7 @@ class TestService : Service() {
         val current = snapshot(strategies)
         return withContext(Dispatchers.IO) {
             synchronized(resultsLock) {
-                val file = AtomicFile(File(filesDir, RESULTS_FILE))
+                val file = AtomicFile(ProfileUtils.activeProfileFile(this@TestService, RESULTS_BASE_NAME, "json"))
                 val results = if (appendResults) {
                     val updatedCommands = current.mapTo(mutableSetOf()) { it.command }
                     current + readResults(file).filterNot { it.command in updatedCommands }

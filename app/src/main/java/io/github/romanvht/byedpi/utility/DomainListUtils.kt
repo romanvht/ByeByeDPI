@@ -7,7 +7,6 @@ import io.github.romanvht.byedpi.data.DomainList
 import java.io.File
 
 object DomainListUtils {
-    private const val DOMAIN_LISTS_FILE = "domain_lists.json"
 
     private val gson = Gson()
 
@@ -82,8 +81,11 @@ object DomainListUtils {
         saveLists(context, currentLists)
     }
 
+    private fun getListsFile(context: Context): File =
+        ProfileUtils.activeProfileFile(context, "domain_lists", "json")
+
     fun getAllLists(context: Context): MutableList<DomainList> {
-        val listsFile = File(context.filesDir, DOMAIN_LISTS_FILE)
+        val listsFile = getListsFile(context)
 
         if (!listsFile.exists()) {
             return mutableListOf()
@@ -108,7 +110,7 @@ object DomainListUtils {
     }
 
     fun saveLists(context: Context, lists: List<DomainList>) {
-        val listsFile = File(context.filesDir, DOMAIN_LISTS_FILE)
+        val listsFile = getListsFile(context)
         val json = gson.toJson(lists)
         listsFile.writeText(json)
     }
@@ -205,7 +207,7 @@ object DomainListUtils {
     }
 
     fun resetLists(context: Context) {
-        val file = File(context.filesDir, DOMAIN_LISTS_FILE)
+        val file = getListsFile(context)
 
         if (file.exists()) {
             file.delete()
