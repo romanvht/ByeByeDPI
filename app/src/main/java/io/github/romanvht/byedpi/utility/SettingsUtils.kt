@@ -13,6 +13,7 @@ import com.google.gson.Gson
 import io.github.romanvht.byedpi.BuildConfig
 import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.data.AppSettings
+import io.github.romanvht.byedpi.services.TestService
 import java.io.File
 
 object SettingsUtils {
@@ -255,6 +256,19 @@ object SettingsUtils {
                 Toast.makeText(context, R.string.import_failed, Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    fun applyActiveProfile(context: Context) {
+        val prefs = context.getPreferences()
+        setLang(prefs.getStringNotNull("language", "system"))
+        setTheme(prefs.getStringNotNull("app_theme", "system"))
+        ShortcutUtils.update(context)
+        TestService.resetStateForProfileChange()
+    }
+
+    fun switchProfile(context: Context, profileId: String) {
+        ProfileUtils.setActiveProfile(context, profileId)
+        applyActiveProfile(context)
     }
 
     fun resetSettings(context: Context, onRestart: () -> Unit) {

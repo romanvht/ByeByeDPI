@@ -246,4 +246,18 @@
     <string name="file_picker_unavailable">Cihazda sistem dosya seçicisi yok. Devam etmek için uygulamaya dosya erişimi verin.</string>
     <string name="grant_access">Erişim ver</string>
     <string name="storage_access_not_granted">Dosya erişimi verilmedi</string>
+    <string name="profile_default_name">Varsayılan</string>
+    <string name="profiles">Ayar profilleri</string>
+    <string name="profile_create">Profil oluştur</string>
+    <string name="profile_name_hint">Profil adı</string>
+    <string name="profile_current">Geçerli profil</string>
+    <string name="profile_select">Seç</string>
+    <string name="profile_rename">Yeniden adlandır</string>
+    <string name="profile_delete">Sil</string>
+    <string name="profile_delete_confirmation">\"%1$s\" profili silinsin mi? Tüm ayarları, geçmişi ve alan adı listeleri silinecek.</string>
+    <string name="profile_created">\"%1$s\" profili oluşturuldu</string>
+    <string name="profile_deleted">Profil silindi</string>
+    <string name="profile_switched">Profil: %1$s</string>
+    <string name="profile_name_empty">Profil adı boş olamaz</string>
+    <string name="profile_name_exists">Bu adda bir profil zaten var</string>
 </resources>

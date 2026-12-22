@@ -11,10 +11,10 @@ import android.widget.Filterable
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.edit
-import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
 import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.data.AppInfo
+import io.github.romanvht.byedpi.utility.getPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -137,7 +137,7 @@ class AppSelectionAdapter(
     }
 
     private fun updateSelectedApps() {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val prefs = context.getPreferences()
         val selectedApps = getAllSelectedPackages()
         prefs.edit { putStringSet("selected_apps", selectedApps) }
     }

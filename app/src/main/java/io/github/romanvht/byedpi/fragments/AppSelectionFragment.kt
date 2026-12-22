@@ -11,12 +11,12 @@ import android.widget.ProgressBar
 import android.widget.SearchView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.adapters.AppSelectionAdapter
 import io.github.romanvht.byedpi.data.AppInfo
+import io.github.romanvht.byedpi.utility.getPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -36,7 +36,7 @@ class AppSelectionFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         val view = inflater.inflate(R.layout.app_selection_layout, container, false)
-        prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
+        prefs = requireContext().getPreferences()
 
         recyclerView = view.findViewById(R.id.recyclerView)
         searchView = view.findViewById(R.id.searchView)

@@ -246,4 +246,18 @@
     <string name="file_picker_unavailable">The device has no system file picker. Grant the app file access to continue.</string>
     <string name="grant_access">Grant access</string>
     <string name="storage_access_not_granted">File access was not granted</string>
+    <string name="profile_default_name">Default</string>
+    <string name="profiles">Settings profiles</string>
+    <string name="profile_create">Create profile</string>
+    <string name="profile_name_hint">Profile name</string>
+    <string name="profile_current">Current profile</string>
+    <string name="profile_select">Select</string>
+    <string name="profile_rename">Rename</string>
+    <string name="profile_delete">Delete</string>
+    <string name="profile_delete_confirmation">Delete profile \"%1$s\"? All its settings, history and domain lists will be deleted.</string>
+    <string name="profile_created">Profile \"%1$s\" created</string>
+    <string name="profile_deleted">Profile deleted</string>
+    <string name="profile_switched">Profile: %1$s</string>
+    <string name="profile_name_empty">Profile name cannot be empty</string>
+    <string name="profile_name_exists">A profile with this name already exists</string>
 </resources>

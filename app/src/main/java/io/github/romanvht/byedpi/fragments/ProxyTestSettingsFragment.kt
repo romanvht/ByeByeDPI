@@ -14,6 +14,7 @@ class ProxyTestSettingsFragment : PreferenceFragmentCompat() {
         }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        applyProfilePreferences()
         setPreferencesFromResource(R.xml.proxy_test_settings, rootKey)
 
         setupNumberSummary("byedpi_proxytest_delay", R.string.proxytest_delay_desc)

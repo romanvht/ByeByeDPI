@@ -246,4 +246,18 @@
     <string name="file_picker_unavailable">На устройстве отсутствует системный выбор файлов. Для продолжения предоставьте приложению доступ к файлам.</string>
     <string name="grant_access">Предоставить доступ</string>
     <string name="storage_access_not_granted">Доступ к файлам не предоставлен</string>
+    <string name="profile_default_name">Основной</string>
+    <string name="profiles">Профили настроек</string>
+    <string name="profile_create">Создать профиль</string>
+    <string name="profile_name_hint">Название профиля</string>
+    <string name="profile_current">Текущий профиль</string>
+    <string name="profile_select">Выбрать</string>
+    <string name="profile_rename">Переименовать</string>
+    <string name="profile_delete">Удалить</string>
+    <string name="profile_delete_confirmation">Удалить профиль «%1$s»? Все его настройки, история и списки доменов будут удалены.</string>
+    <string name="profile_created">Профиль «%1$s» создан</string>
+    <string name="profile_deleted">Профиль удалён</string>
+    <string name="profile_switched">Профиль: %1$s</string>
+    <string name="profile_name_empty">Название профиля не может быть пустым</string>
+    <string name="profile_name_exists">Профиль с таким названием уже существует</string>
 </resources>

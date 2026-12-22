@@ -17,6 +17,7 @@ class ByeDpiUISettingsFragment : PreferenceFragmentCompat() {
         }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        applyProfilePreferences()
         setPreferencesFromResource(R.xml.byedpi_ui_settings, rootKey)
 
         setEditTestPreferenceListenerInt(
