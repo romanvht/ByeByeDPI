@@ -247,4 +247,8 @@
     <string name="file_picker_unavailable">Thiết bị không có trình chọn tệp hệ thống. Hãy cấp quyền truy cập tệp cho ứng dụng để tiếp tục.</string>
     <string name="grant_access">Cấp quyền</string>
     <string name="storage_access_not_granted">Chưa cấp quyền truy cập tệp</string>
+    <string name="byedpi_socks5_fallback">Proxy SOCKS5 dự phòng</string>
+    <string name="byedpi_socks5_fallback_description">Nếu kết nối TCP trực tiếp thất bại, ByeDPI có thể thử lại qua proxy SOCKS5 không yêu cầu xác thực. Nhập địa chỉ như 127.0.0.1:1081 hoặc [2001:db8::1]:1080. Để trống để tắt proxy dự phòng. Proxy trong lệnh được ưu tiên.</string>
+    <string name="byedpi_socks5_fallback_disabled">Đã tắt</string>
+    <string name="byedpi_socks5_fallback_invalid">Nhập địa chỉ và cổng SOCKS5 hợp lệ, khác với địa chỉ và cổng mà ByeDPI đang lắng nghe.</string>
 </resources>

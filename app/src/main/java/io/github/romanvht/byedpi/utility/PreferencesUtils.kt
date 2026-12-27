@@ -48,35 +48,12 @@ fun SharedPreferences.checkIpAndPortInCmd(): Pair<String?, String?> {
 }
 
 fun List<String>.checkIpAndPortInArgs(): Pair<String?, String?> {
-    val flags = setOf(
-        "--daemon", "--no-domain", "--no-ipv6", "--no-udp", "--help", "--version",
-        "--transparent", "--tfo", "--md5sig", "--wait-send", "--drop-sack",
-    )
     var host: String? = null
     var port: String? = null
-    var index = 0
-    while (index < size) {
-        val arg = this[index++]
-        if (arg == "--") break
-        if (arg.startsWith("--")) {
-            val key = arg.substringBefore('=')
-            if (flags.any { it.startsWith(key) }) continue
-            val value = if ('=' in arg) arg.substringAfter('=') else getOrNull(index++)
-            when (key) {
-                "--ip" -> host = value
-                "--po", "--por", "--port" -> port = value
-            }
-        } else if (arg.startsWith("-")) {
-            for (position in 1 until arg.length) {
-                val key = arg[position]
-                if (key in "DNXUhvEFSZY") continue
-                val value = arg.substring(position + 1).ifEmpty { getOrNull(index++) }
-                when (key) {
-                    'i' -> host = value
-                    'p' -> port = value
-                }
-                break
-            }
+    forEachByeDpiOption { name, value, _ ->
+        when (name) {
+            "-i", "--ip" -> host = value
+            "-p", "--po", "--por", "--port" -> port = value
         }
     }
     return host to port

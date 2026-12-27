@@ -246,4 +246,8 @@
     <string name="file_picker_unavailable">Cihazda sistem dosya seçicisi yok. Devam etmek için uygulamaya dosya erişimi verin.</string>
     <string name="grant_access">Erişim ver</string>
     <string name="storage_access_not_granted">Dosya erişimi verilmedi</string>
+    <string name="byedpi_socks5_fallback">Yedek SOCKS5 proxy</string>
+    <string name="byedpi_socks5_fallback_description">Doğrudan TCP bağlantısı başarısız olursa ByeDPI, kimlik doğrulaması gerektirmeyen bir SOCKS5 proxy üzerinden yeniden deneyebilir. 127.0.0.1:1081 veya [2001:db8::1]:1080 gibi bir adres girin. Yedek proxy seçeneğini kapatmak için alanı boş bırakın. Komuttaki proxy önceliklidir.</string>
+    <string name="byedpi_socks5_fallback_disabled">Devre dışı</string>
+    <string name="byedpi_socks5_fallback_invalid">Geçerli bir SOCKS5 adresi ve bağlantı noktası girin. Bunlar ByeDPI dinleme adresi ve bağlantı noktasıyla aynı olamaz.</string>
 </resources>

@@ -246,4 +246,8 @@
     <string name="file_picker_unavailable">The device has no system file picker. Grant the app file access to continue.</string>
     <string name="grant_access">Grant access</string>
     <string name="storage_access_not_granted">File access was not granted</string>
+    <string name="byedpi_socks5_fallback">Fallback SOCKS5 proxy</string>
+    <string name="byedpi_socks5_fallback_description">If a direct TCP connection fails, ByeDPI can retry through a SOCKS5 proxy without authentication. Enter an address such as 127.0.0.1:1081 or [2001:db8::1]:1080. Leave blank to disable fallback. A proxy in the command takes precedence.</string>
+    <string name="byedpi_socks5_fallback_disabled">Disabled</string>
+    <string name="byedpi_socks5_fallback_invalid">Enter a valid SOCKS5 address and port different from the ByeDPI listening address and port.</string>
 </resources>

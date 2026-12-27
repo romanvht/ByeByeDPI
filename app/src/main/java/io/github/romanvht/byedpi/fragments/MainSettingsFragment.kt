@@ -3,7 +3,9 @@ package io.github.romanvht.byedpi.fragments
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.text.InputType
 import android.util.Log
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.preference.*
@@ -26,11 +28,17 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
         }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        val preferences = requireContext().getPreferences()
+        val storedFallback = preferences.all[SOCKS5_FALLBACK_KEY]
+        if (storedFallback != null && storedFallback !is String) {
+            preferences.edit { remove(SOCKS5_FALLBACK_KEY) }
+        }
         setPreferencesFromResource(R.xml.main_settings, rootKey)
 
         setEditTextPreferenceListener("byedpi_proxy_ip") { checkIp(it) }
         setEditTestPreferenceListenerPort("byedpi_proxy_port")
         setEditTextPreferenceListener("dns_ip") { it.isBlank() || checkNotLocalIp(it) }
+        setupSocks5FallbackPreference()
 
         findPreferenceNotNull<ListPreference>("language")
             .setOnPreferenceChangeListener { _, newValue ->
@@ -92,6 +100,22 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
         updatePreferences()
     }
 
+    private fun setupSocks5FallbackPreference() {
+        val fallback = findPreferenceNotNull<EditTextPreference>(SOCKS5_FALLBACK_KEY)
+        fallback.setOnBindEditTextListener { editText ->
+            editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            editText.setSelection(editText.text.length)
+        }
+        fallback.setOnPreferenceChangeListener { _, value ->
+            val listener = requireContext().getPreferences().getProxyIpAndPort()
+            val valid = value is String && (value.isBlank() || normalizeSocks5Fallback(value, listener) != null)
+            if (!valid) {
+                Toast.makeText(requireContext(), R.string.byedpi_socks5_fallback_invalid, Toast.LENGTH_SHORT).show()
+            }
+            valid
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         sharedPreferences?.registerOnSharedPreferenceChangeListener(preferenceListener)
@@ -132,6 +156,15 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
         uiSettings.isEnabled = !cmdEnable
         cmdSettings.isEnabled = cmdEnable
         proxyTest.isEnabled = cmdEnable
+
+        val fallback = findPreferenceNotNull<EditTextPreference>(SOCKS5_FALLBACK_KEY)
+        val value = fallback.text.orEmpty()
+        fallback.summary = if (value.isBlank()) {
+            getString(R.string.byedpi_socks5_fallback_disabled)
+        } else {
+            normalizeSocks5Fallback(value, requireContext().getPreferences().getProxyIpAndPort())
+                ?: getString(R.string.byedpi_socks5_fallback_invalid)
+        }
 
         dns.summary = dnsSummary()
         dnsEdit.isVisible = false

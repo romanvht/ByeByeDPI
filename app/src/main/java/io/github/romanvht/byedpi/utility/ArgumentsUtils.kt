@@ -1,5 +1,45 @@
 package io.github.romanvht.byedpi.utility
 
+/** Returns false if the last option is missing its required argument. */
+internal inline fun List<String>.forEachByeDpiOption(visit: (String, String?, Int) -> Unit): Boolean {
+    val longFlags = setOf(
+        "--daemon", "--no-domain", "--no-ipv6", "--no-udp", "--help", "--version",
+        "--transparent", "--tfo", "--md5sig", "--wait-send", "--drop-sack",
+    )
+    var index = 0
+    while (index < size) {
+        val optionIndex = index
+        val arg = this[index++]
+        if (arg == "--") {
+            visit(arg, null, optionIndex)
+            break
+        }
+        if (arg.startsWith("--")) {
+            val name = arg.substringBefore('=')
+            if (longFlags.any { it.startsWith(name) }) {
+                visit(name, null, optionIndex)
+                continue
+            }
+            val value = if ('=' in arg) arg.substringAfter('=') else getOrNull(index++)
+            visit(name, value, optionIndex)
+            if (value == null) return false
+        } else if (arg.startsWith("-")) {
+            for (position in 1 until arg.length) {
+                val key = arg[position]
+                if (key in "DNXUhvEFSZY") {
+                    visit("-$key", null, optionIndex)
+                    continue
+                }
+                val value = arg.substring(position + 1).ifEmpty { getOrNull(index++) }
+                visit("-$key", value, optionIndex)
+                if (value == null) return false
+                break
+            }
+        }
+    }
+    return true
+}
+
 // Based on https://gist.github.com/raymyers/8077031
 fun shellSplit(string: CharSequence): List<String> {
     val tokens: MutableList<String> = ArrayList()
